@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AriaBC Codebase Visual Guide</title>
+<style>
+:root{
+  --bg:#f6f7f9;
+  --surface:#ffffff;
+  --surface-2:#f9fafb;
+  --border:#e2e6ec;
+  --border-strong:#cfd5df;
+  --text:#18202c;
+  --muted:#5a6577;
+  --accent:#2563eb;
+  --accent-soft:#eff6ff;
+  --accent-border:#bfdbfe;
+  --star:#d97706;
+  --star-bg:#fef3c7;
+  --green:#2e7d32;
+  --green-bg:#e3f5e6;
+  --amber:#b26a00;
+  --amber-bg:#fff3d6;
+  --red:#c62828;
+  --red-bg:#fde8e8;
+  --blue:#3b6ea8;
+  --blue-bg:#e6effb;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.03);
+  --sidebar-w:320px;
+  --topbar-h:54px;
+}
+[data-theme="warm"]{
+  --bg:#f4efe6;
+  --surface:#fcfaf5;
+  --surface-2:#f7f2e8;
+  --border:#e5dccb;
+  --border-strong:#d4c7b0;
+  --text:#2b251c;
+  --muted:#6d6354;
+}
+[data-theme="dark"]{
+  --bg:#0f141c;
+  --surface:#161d27;
+  --surface-2:#1c2532;
+  --border:#283445;
+  --border-strong:#36455b;
+  --text:#e6edf6;
+  --muted:#9aa7ba;
+  --accent:#60a5fa;
+  --accent-soft:#17253a;
+  --accent-border:#254066;
+  --star:#fbbf24;
+  --star-bg:#3b2c12;
+  --shadow:0 1px 3px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* Layout */
+.app{display:flex;height:100vh;height:100dvh;overflow:hidden;position:relative}
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100%;transition:margin-left .18s ease,transform .2s ease;z-index:40}
+.sidebar.collapsed{margin-left:calc(var(--sidebar-w) * -1)}
+.sb-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:35}
+.sb-backdrop.show{display:block}
+@media(max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:min(86vw,340px);min-width:0;margin-left:0!important;transform:translateX(-105%);box-shadow:0 12px 36px rgba(0,0,0,.28)}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .topbar{padding:0 10px;gap:6px}
+  .icon-btn{padding:6px 8px;font-size:12px}
+  .crumb{font-size:12px}
+  .content{padding:12px 10px 44px}
+  .doc-card{padding:14px 12px 18px;border-radius:10px}
+  .doc-head h1{font-size:16px;overflow-wrap:anywhere;word-break:normal}
+  .one{font-size:14px}
+  .hero{padding:16px 14px}
+  .hero h1{font-size:20px}
+  .phase-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .barrow{flex-direction:column;gap:4px}
+  .barlab{width:auto;padding-right:0}
+  .svg-box{padding:32px 8px 10px}
+  .doc-nav{flex-direction:column;align-items:stretch}
+  .doc-nav-side{width:100%;justify-content:space-between}
+  .doc-nav-side .icon-btn{flex:1;justify-content:center}
+  .lg{margin-left:0}
+}
+@media(max-width:560px){
+  .crumb{display:none}
+  .topbar{justify-content:space-between}
+}
+.sb-head{padding:14px 14px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sb-brand-btn{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;font-weight:700;font-size:15px;color:var(--text)}
+.sb-brand-btn:hover{color:var(--accent)}
+.sb-dot{width:10px;height:10px;border-radius:3px;background:var(--accent);flex-shrink:0}
+.sb-progress{margin:6px 0 10px}
+.sb-prog-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.prog-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#2e7d32,#2563eb);border-radius:99px;transition:width .25s ease}
+.search-wrap{position:relative;margin-bottom:8px}
+.search-wrap input{width:100%;padding:7px 28px 7px 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface-2);color:var(--text);font-size:13px;outline:none}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:14px;padding:2px 5px;display:none}
+.search-clear.show{display:block}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.fbtn{padding:5px 4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:11.5px;font-weight:600;color:var(--muted)}
+.fbtn.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+.sb-list{flex:1;overflow-y:auto;padding:8px 8px 28px}
+
+/* Phase accordion */
+.phase-box{margin-bottom:6px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.phase-hdr{width:100%;display:flex;align-items:center;gap:6px;padding:8px 9px;border:0;background:var(--surface-2);text-align:left;font-size:12.5px;font-weight:700;color:var(--text)}
+.phase-hdr:hover{background:var(--accent-soft)}
+.phase-chev{font-size:10px;color:var(--muted);transition:transform .15s;width:12px;text-align:center}
+.phase-box.open .phase-chev{transform:rotate(90deg)}
+.phase-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phase-cnt{font-size:11px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:0 6px}
+.phase-cnt.done{color:var(--green);border-color:#9fd3a6;background:var(--green-bg)}
+.phase-items{display:none;padding:3px 4px 5px}
+.phase-box.open .phase-items{display:block}
+.grp-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 6px 3px}
+.nav-item{display:flex;align-items:flex-start;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.nav-item:hover{background:var(--surface-2)}
+.nav-item.active{background:var(--accent-soft);border-color:var(--accent-border)}
+.nav-item input[type=checkbox]{margin:3px 0 0;cursor:pointer;accent-color:#2e7d32;flex-shrink:0}
+.nav-main{flex:1;min-width:0}
+.nav-title{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;word-break:break-word;line-height:1.25}
+.nav-item.read .nav-title{color:var(--muted)}
+.nav-sub{font-size:11px;color:var(--muted);line-height:1.25;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.star{color:var(--star);font-size:12px;flex-shrink:0}
+.bdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.bdot.new{background:#2e7d32}.bdot.chg{background:#d97706}.bdot.del{background:#c62828}.bdot.ov{background:#2563eb}
+
+/* Main area */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:var(--topbar-h);flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px}
+.icon-btn{border:1px solid var(--border);background:var(--surface-2);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.icon-btn:hover{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
+.icon-btn:disabled{opacity:.42;cursor:not-allowed}
+.icon-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.icon-btn.primary:hover{opacity:.92;color:#fff}
+.icon-btn.done-btn{background:var(--green-bg);border-color:#81c784;color:#1b5e20}
+.crumb{flex:1;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb b{color:var(--text)}
+.content{flex:1;overflow-y:auto;padding:22px 26px 56px}
+.container{max-width:1160px;margin:0 auto}
+
+/* Home dashboard */
+.hero{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;box-shadow:var(--shadow);margin-bottom:18px}
+.hero h1{margin:0 0 6px;font-size:24px;line-height:1.2}
+.hero p{margin:0 0 14px;color:var(--muted);max-width:780px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat-card .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+.stat-card .v{font-size:22px;font-weight:800}
+.phase-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.pcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color .15s,transform .12s}
+.pcard:hover{border-color:var(--accent);transform:translateY(-1px)}
+.pcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcard-num{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:99px}
+.pcard h3{margin:0;font-size:15px}
+.pcard p{margin:0;font-size:12.5px;color:var(--muted);flex:1}
+.pcard-foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:6px;border-top:1px solid var(--border)}
+
+/* Document page (faithful to verified PDF guide styling) */
+.doc-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px 26px;box-shadow:var(--shadow)}
+.doc-head{border-bottom:2px solid var(--border);padding-bottom:12px;margin-bottom:16px}
+.doc-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.doc-head h1{font-size:22px;margin:0;word-break:break-word;line-height:1.25}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:11px;color:#fff;letter-spacing:.02em}
+.badge.new{background:#2e7d32}.badge.chg{background:#b26a00}.badge.del{background:#c62828}.badge.ov{background:#2563eb}
+.star-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:var(--star-bg);color:var(--star)}
+.one{font-size:15.5px;margin:7px 0 8px;color:var(--text)}
+.meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.uncom{color:#b26a00}
+[data-theme="dark"] .uncom{color:#fbbf24}
+.lg{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11px}
+.lg span{display:inline-block;border:1.3px solid;border-radius:4px;padding:0 6px;color:#1f2937}
+
+/* Diagram & section styles (light card inside dark theme so SVG colors stay crisp) */
+.sec{margin:0 0 18px}
+.sec h2{font-size:14.5px;margin:0 0 8px;padding-left:9px;border-left:4px solid #3b6ea8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:960px){.two{grid-template-columns:1fr}}
+.two .sec{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0;background:var(--surface-2)}
+.two .l h2{border-color:#9ca3af}
+.two .r h2{border-color:#2e7d32}
+.svg-box{position:relative;background:#ffffff;border:1px solid var(--border);border-radius:9px;padding:12px 14px;overflow-x:auto}
+.svg-inner{margin:0 auto}
+.svg-inner svg{width:100%;height:auto;display:block}
+.zoom-btn{position:absolute;top:8px;right:8px;border:1px solid #d1d5db;background:rgba(255,255,255,.92);color:#374151;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;opacity:.75;transition:opacity .15s}
+.svg-box:hover .zoom-btn{opacity:1}
+.zoom-btn:hover{border-color:#2563eb;color:#2563eb}
+.cap{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center}
+.svg-node-link{cursor:pointer}
+.svg-node-link:hover path,.svg-node-link:hover polygon,.svg-node-link:hover ellipse{stroke:#2563eb!important;stroke-width:2.3!important}
+
+/* Tables, bars, chips */
+.tbl-wrap{overflow-x:auto}
+.doc-card table{border-collapse:collapse;width:100%;font-size:12.5px;background:#ffffff;color:#1f2937;border-radius:6px;overflow:hidden}
+.doc-card th{background:#e6effb;text-align:left;font-weight:700}
+.doc-card td,.doc-card th{border:1px solid #cfd5dd;padding:6px 9px;vertical-align:top}
+.doc-card code{font:0.9em "DejaVu Sans Mono",ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(120,130,150,.15);padding:1px 4px;border-radius:3px}
+.barrow{display:flex;align-items:stretch;margin-bottom:7px;background:#ffffff;padding:4px 6px;border-radius:6px;color:#1f2937}
+.barlab{width:155px;flex-shrink:0;font-weight:700;font-size:12px;display:flex;align-items:center;padding-right:8px}
+.bar{flex:1;display:flex;padding-right:2px;min-width:0}
+.bar div:empty{border-color:transparent!important;background:none!important}
+.bar div{box-sizing:border-box;border:1.3px solid;padding:7px 5px;text-align:center;font-size:11.5px;margin-right:-1px;min-width:0;overflow-wrap:break-word}
+div.chg{margin:18px 0 14px}
+div.chg h2{font-size:14.5px;margin:0 0 8px;padding-left:9px;border-left:4px solid #b26a00}
+div.chg table{font-size:12px}
+.chip{display:inline-block;border:1px solid;border-radius:4px;padding:1px 6px;margin:1.5px 2px;font:11px "DejaVu Sans Mono",ui-monospace,monospace;word-break:break-all;color:#1f2937}
+.un{font-size:10px;font-weight:700;color:#c62828;margin:0 5px 0 1px;white-space:nowrap}
+.ln{white-space:nowrap;font-family:"DejaVu Sans Mono",ui-monospace,monospace;font-size:11.5px}
+.fn code{font-size:11px;margin:1px 3px 1px 0;display:inline-block}
+.foot{border-top:1px solid var(--border);padding-top:12px;margin-top:16px;font-size:13px}
+.foot ul{margin:5px 0 0;padding-left:20px}
+.foot li{margin:3px 0}
+.refs{margin-top:8px;font-size:12px}
+.ref{display:inline-block;margin:2px 14px 2px 0}
+.xref{color:#1d4ed8;text-decoration:underline;text-decoration-style:dotted;cursor:pointer}
+.xref:hover{text-decoration-style:solid;background:rgba(37,99,235,.08)}
+
+/* Bottom stepper */
+.doc-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.doc-nav-side{display:flex;gap:8px;align-items:center}
+
+/* Search results dropdown view inside sidebar */
+.search-meta{font-size:11.5px;color:var(--muted);padding:4px 6px 6px}
+.kbd{font:10.5px ui-monospace,monospace;border:1px solid var(--border-strong);border-radius:4px;padding:0 4px;color:var(--muted);background:var(--surface)}
+
+/* Diagram zoom modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.open{display:flex}
+.modal-card{background:#fff;border-radius:12px;width:min(96vw,1360px);height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.modal-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #e5e7eb;background:#f9fafb;color:#111827}
+.modal-bar .btns{display:flex;gap:6px;align-items:center}
+.modal-bar button{border:1px solid #d1d5db;background:#fff;color:#111827;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600}
+.modal-bar button:hover{border-color:#2563eb;color:#2563eb}
+.modal-body{flex:1;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;background:#fff}
+.modal-stage{transform-origin:top center;transition:transform .12s ease}
+.modal-stage svg{max-width:none!important;height:auto!important;display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <button class="sb-brand-btn" id="homeBtn" type="button"><span class="sb-dot"></span><span>AriaBC Visual Guide</span></button>
+        <button class="icon-btn" id="themeBtn" type="button" title="Switch color theme" style="padding:3px 8px;font-size:11.5px">Theme</button>
+      </div>
+      <div class="sb-progress">
+        <div class="sb-prog-row"><span id="progLabel">0 / 195 read</span><span id="starProgLabel">⭐ 0 / 26</span></div>
+        <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      </div>
+      <div class="search-wrap">
+        <input id="searchInput" type="text" placeholder="Search files, functions, settings… ( / )" autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" title="Clear">&times;</button>
+      </div>
+      <div class="filters">
+        <button class="fbtn active" data-filter="all" type="button">All (195)</button>
+        <button class="fbtn" data-filter="star" type="button">⭐ Core (26)</button>
+        <button class="fbtn" data-filter="unread" type="button">Unread</button>
+      </div>
+    </div>
+    <div class="sb-list" id="sbList"></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="toggleSb" type="button" title="Toggle sidebar">☰</button>
+      <div class="crumb" id="crumb"><b>Roadmap Home</b> &middot; 195 files across 10 phases</div>
+      <button class="icon-btn" id="prevBtn" type="button" title="Previous file in roadmap ([)">&larr; Prev</button>
+      <button class="icon-btn" id="nextBtn" type="button" title="Next file in roadmap (])">Next &rarr;</button>
+      <button class="icon-btn" id="readBtn" type="button" title="Toggle read (m)" style="display:none">Mark read</button>
+      <a class="icon-btn" id="pdfBtn" href="#" target="_blank" style="display:none">PDF ↗</a>
+    </header>
+    <main class="content" id="content">
+      <div class="container" id="view"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="zoomModal">
+  <div class="modal-card">
+    <div class="modal-bar">
+      <b id="modalTitle">Diagram</b>
+      <div class="btns">
+        <button type="button" id="zOut">&minus;</button>
+        <span id="zVal" style="font-size:12px;min-width:44px;text-align:center">100%</span>
+        <button type="button" id="zIn">+</button>
+        <button type="button" id="zReset">Reset</button>
+        <button type="button" id="zClose">Close (Esc)</button>
+      </div>
+    </div>
+    <div class="modal-body"><div class="modal-stage" id="modalStage"></div></div>
+  </div>
+</div>
+
+<script src="./site_data.js"></script>
+<script>
+(() => {
+  const DATA = window.ARIABC_GUIDE;
+  const PAGES = DATA.pages;
+  const PHASES = DATA.phases;
+  const ORDER = [];
+  const ITEM_META = new Map();
+  const BASENAME_MAP = new Map();
+
+  for (const ph of PHASES) {
+    for (const it of ph.items) {
+      ORDER.push(it.id);
+      ITEM_META.set(it.id, { ...it, phase: ph });
+      const base = it.id.split('/').pop();
+      if (!BASENAME_MAP.has(base)) BASENAME_MAP.set(base, []);
+      BASENAME_MAP.get(base).push(it.id);
+    }
+  }
+
+  const STORAGE_READ = 'ariabc_guide_read_v1';
+  const STORAGE_LAST = 'ariabc_guide_last_v1';
+  const STORAGE_THEME = 'ariabc_guide_theme_v1';
+  const THEMES = ['light', 'warm', 'dark'];
+
+  let readSet = new Set();
+  try { readSet = new Set(JSON.parse(localStorage.getItem(STORAGE_READ) || '[]')); } catch {}
+  let currentId = null;
+  let filterMode = 'all';
+  let query = '';
+  let openPhases = new Set(['p0', 'p1']);
+
+  // Theme
+  let themeIdx = Math.max(0, THEMES.indexOf(localStorage.getItem(STORAGE_THEME) || 'light'));
+  function applyTheme() {
+    const t = THEMES[themeIdx];
+    document.documentElement.setAttribute('data-theme', t === 'light' ? '' : t);
+    document.getElementById('themeBtn').textContent = t === 'light' ? '☀ Light' : t === 'warm' ? '📄 Warm' : '🌙 Dark';
+    try { localStorage.setItem(STORAGE_THEME, t); } catch {}
+  }
+  applyTheme();
+  document.getElementById('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); };
+
+  function saveRead() {
+    try { localStorage.setItem(STORAGE_READ, JSON.stringify([...readSet])); } catch {}
+  }
+
+  function activeOrder() {
+    if (filterMode === 'star') return ORDER.filter(id => ITEM_META.get(id).star);
+    return ORDER;
+  }
+
+  function updateProgress() {
+    const total = ORDER.length;
+    const done = ORDER.filter(id => readSet.has(id)).length;
+    const starIds = ORDER.filter(id => ITEM_META.get(id).star);
+    const starDone = starIds.filter(id => readSet.has(id)).length;
+    document.getElementById('progLabel').textContent = done + ' / ' + total + ' read';
+    document.getElementById('starProgLabel').textContent = '⭐ ' + starDone + ' / ' + starIds.length;
+    document.getElementById('progFill').style.width = (total ? (done / total * 100) : 0).toFixed(1) + '%';
+  }
+
+  function shortLabel(id) {
+    if (id === '00_START_HERE') return '00_START_HERE';
+    const parts = id.split('/');
+    return parts.length > 2 ? parts.slice(-2).join('/') : id;
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById('sbList');
+    const q = query.trim().toLowerCase();
+    let html = '';
+
+    if (q) {
+      const terms = q.split(/\s+/).filter(Boolean);
+      const matches = ORDER.filter(id => {
+        const p = PAGES[id];
+        if (!p) return false;
+        return terms.every(t => p.search.includes(t));
+      });
+      html += '<div class="search-meta">' + matches.length + ' match' + (matches.length === 1 ? '' : 'es') + '</div>';
+      for (const id of matches) {
+        const it = ITEM_META.get(id), p = PAGES[id];
+        const isRead = readSet.has(id);
+        html += '<div class="nav-item' + (id === currentId ? ' active' : '') + (isRead ? ' read' : '') + '" data-id="' + escA(id) + '">' +
+          '<input type="checkbox" ' + (isRead ? 'checked' : '') + ' data-chk="' + escA(id) + '">' +
+          '<div class="nav-main"><div class="nav-title"><span class="bdot ' + p.badgeKind + '"></span>' +
+          (it.star ? '<span class="star">★</span>' : '') + '<span>' + escH(shortLabel(id)) + '</span></div>' +
+          '<div class="nav-sub">Phase ' + it.phase.num + ' · ' + escH(it.cue) + '</div></div></div>';
+      }
+      if (!matches.length) html += '<div class="search-meta">No files match "' + escH(query) + '".</div>';
+      list.innerHTML = html;
+      return;
+    }
+
+    for (const ph of PHASES) {
+      const items = ph.items.filter(it => {
+        if (filterMode === 'star') return !!it.star;
+        if (filterMode === 'unread') return !readSet.has(it.id);
+        return true;
+      });
+      if (!items.length) continue;
+      const doneInPh = ph.items.filter(it => readSet.has(it.id)).length;
+      const isOpen = openPhases.has(ph.id) || filterMode === 'star' || (currentId && ITEM_META.get(currentId)?.phase.id === ph.id);
+      html += '<div class="phase-box' + (isOpen ? ' open' : '') + '" data-phase="' + ph.id + '">';
+      html += '<button class="phase-hdr" type="button" data-toggle-phase="' + ph.id + '"><span class="phase-chev">&#9654;</span>' +
+        '<span class="phase-name">P' + ph.num + ' · ' + escH(ph.short) + '</span>' +
+        '<span class="phase-cnt' + (doneInPh === ph.items.length ? ' done' : '') + '">' + doneInPh + '/' + ph.items.length + '</span></button>';
+      html += '<div class="phase-items">';
+      let lastGroup = null;
+      for (const it of items) {
+        if (it.group && it.group !== lastGroup && filterMode !== 'star') {
+          html += '<div class="grp-lbl">' + escH(it.group) + '</div>';
+          lastGroup = it.group;
+        }
+        const p = PAGES[it.id];
+        const isRead = readSet.has(it.id);
+        html += '<div class="nav-item' + (it.id === currentId ? ' active' : '') + (isRead ? ' read' : '') + '" data-id="' + escA(it.id) + '">' +
+          '<input type="checkbox" ' + (isRead ? 'checked' : '') + ' data-chk="' + escA(it.id) + '">' +
+          '<div class="nav-main"><div class="nav-title"><span class="bdot ' + p.badgeKind + '"></span>' +
+          (it.star ? '<span class="star">★</span>' : '') + '<span>' + escH(shortLabel(it.id)) + '</span></div>' +
+          '<div class="nav-sub">' + escH(it.cue) + '</div></div></div>';
+      }
+      html += '</div></div>';
+    }
+    list.innerHTML = html;
+  }
+
+  function escH(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function escA(s) { return escH(s).replace(/"/g, '&quot;'); }
+
+  function resolveFileRef(txt) {
+    const clean = txt.trim().replace(/^\.\//, '');
+    if (PAGES[clean]) return clean;
+    for (const id of ORDER) {
+      if (id.endsWith('/' + clean)) return id;
+    }
+    const base = clean.split('/').pop();
+    const hits = BASENAME_MAP.get(base);
+    if (hits && hits.length === 1) return hits[0];
+    return null;
+  }
+
+  function enhancePageInteractivity(root) {
+    // 1. Zoom buttons on diagrams
+    root.querySelectorAll('.svg-box .zoom-btn').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const box = btn.closest('.svg-box');
+        const sec = box.closest('.sec');
+        const title = sec?.querySelector('h2')?.textContent || (PAGES[currentId]?.title || 'Diagram');
+        const svg = box.querySelector('svg');
+        if (svg) openZoomModal(title, svg);
+      };
+    });
+
+    // 2. Make filename <code> spans clickable cross-links
+    root.querySelectorAll('code').forEach(el => {
+      if (el.closest('.fn')) return; // function chips
+      const target = resolveFileRef(el.textContent);
+      if (target && target !== currentId) {
+        el.classList.add('xref');
+        el.title = 'Open guide for ' + target;
+        el.onclick = () => navigateTo(target);
+      }
+    });
+
+    // 3. Make SVG diagram nodes whose label is a known file clickable (e.g. reading order in 00_START_HERE!)
+    root.querySelectorAll('.svg-box svg g.node').forEach(g => {
+      const txt = Array.from(g.querySelectorAll('text')).map(t => t.textContent).join(' ').trim();
+      const m = txt.match(/([\w./-]+\.(?:c|h|cxx|hxx|cc|cpp|sql|dat|py|out|txt|md))/);
+      if (!m) return;
+      const target = resolveFileRef(m[1]);
+      if (target && target !== currentId) {
+        g.classList.add('svg-node-link');
+        g.onclick = (ev) => { ev.stopPropagation(); navigateTo(target); };
+      }
+    });
+  }
+
+  function renderHome() {
+    currentId = null;
+    document.getElementById('crumb').innerHTML = '<b>Roadmap Home</b> &middot; 195 files across 10 phases';
+    document.getElementById('prevBtn').disabled = true;
+    document.getElementById('nextBtn').disabled = false;
+    document.getElementById('readBtn').style.display = 'none';
+    document.getElementById('pdfBtn').style.display = 'none';
+
+    const done = ORDER.filter(id => readSet.has(id)).length;
+    const starIds = ORDER.filter(id => ITEM_META.get(id).star);
+    const starDone = starIds.filter(id => readSet.has(id)).length;
+    const phasesDone = PHASES.filter(ph => ph.items.every(it => readSet.has(it.id))).length;
+    const lastId = localStorage.getItem(STORAGE_LAST);
+    const nextUnreadStar = starIds.find(id => !readSet.has(id)) || '00_START_HERE';
+
+    let html = '<div class="hero">' +
+      '<h1>AriaBC Codebase Visual Guide</h1>' +
+      '<p>Every changed, added, or removed core source file from base commit <code>' + DATA.baseCommit.slice(0, 8) + '</code> to <code>' + DATA.headCommit + '</code>, organized into a 10-phase dependency-ordered learning roadmap. Diagrams first, minimal text, verified directly against the source code.</p>' +
+      '<div class="hero-actions">' +
+      '<button class="icon-btn primary" type="button" id="startGuideBtn">Start at 00_START_HERE &rarr;</button>' +
+      '<button class="icon-btn" type="button" id="startFastBtn">⭐ Fast Track: Next Core File &rarr;</button>' +
+      (lastId && PAGES[lastId] ? '<button class="icon-btn" type="button" id="resumeBtn">Resume: ' + escH(shortLabel(lastId)) + '</button>' : '') +
+      '<button class="icon-btn" type="button" id="resetProgBtn" style="margin-left:auto">Reset Progress</button>' +
+      '</div></div>';
+
+    html += '<div class="stat-grid">' +
+      '<div class="stat-card"><div class="k">Overall Progress</div><div class="v">' + done + ' / ' + ORDER.length + '</div></div>' +
+      '<div class="stat-card"><div class="k">⭐ Fast-Track Spine</div><div class="v">' + starDone + ' / ' + starIds.length + '</div></div>' +
+      '<div class="stat-card"><div class="k">Phases Completed</div><div class="v">' + phasesDone + ' / ' + PHASES.length + '</div></div>' +
+      '<div class="stat-card"><div class="k">Shortcuts</div><div class="v" style="font-size:13px;font-weight:600;margin-top:6px"><span class="kbd">/</span> search &nbsp; <span class="kbd">[</span> <span class="kbd">]</span> prev/next &nbsp; <span class="kbd">m</span> read</div></div>' +
+      '</div>';
+
+    html += '<div class="phase-grid">';
+    for (const ph of PHASES) {
+      const phDone = ph.items.filter(it => readSet.has(it.id)).length;
+      const phStars = ph.items.filter(it => it.star).length;
+      const firstUnread = ph.items.find(it => !readSet.has(it.id)) || ph.items[0];
+      html += '<div class="pcard" data-open-id="' + escA(firstUnread.id) + '" data-open-phase="' + ph.id + '">' +
+        '<div class="pcard-top"><span class="pcard-num">Phase ' + ph.num + '</span><span class="phase-cnt' + (phDone === ph.items.length ? ' done' : '') + '">' + phDone + ' / ' + ph.items.length + '</span></div>' +
+        '<h3>' + escH(ph.title) + '</h3>' +
+        '<p>' + escH(ph.goal) + '</p>' +
+        '<div class="pcard-foot"><span>' + ph.items.length + ' files' + (phStars ? ' · ⭐ ' + phStars + ' core' : '') + '</span><span>Open &rarr;</span></div>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    const view = document.getElementById('view');
+    view.innerHTML = html;
+    document.getElementById('content').scrollTop = 0;
+
+    document.getElementById('startGuideBtn').onclick = () => navigateTo('00_START_HERE');
+    document.getElementById('startFastBtn').onclick = () => { filterMode = 'star'; syncFilterBtns(); navigateTo(nextUnreadStar); };
+    const rbtn = document.getElementById('resumeBtn');
+    if (rbtn) rbtn.onclick = () => navigateTo(lastId);
+    document.getElementById('resetProgBtn').onclick = () => {
+      if (confirm('Clear all read checkboxes?')) { readSet.clear(); saveRead(); updateProgress(); renderSidebar(); renderHome(); }
+    };
+    view.querySelectorAll('.pcard').forEach(card => {
+      card.onclick = () => { openPhases.add(card.dataset.openPhase); navigateTo(card.dataset.openId); };
+    });
+    renderSidebar();
+  }
+
+  function renderPage(id) {
+    const p = PAGES[id];
+    if (!p) { renderHome(); return; }
+    currentId = id;
+    try { localStorage.setItem(STORAGE_LAST, id); } catch {}
+    const meta = ITEM_META.get(id);
+    if (meta) openPhases.add(meta.phase.id);
+
+    const ord = activeOrder();
+    const idx = ord.indexOf(id);
+    const prevId = idx > 0 ? ord[idx - 1] : null;
+    const nextId = idx >= 0 && idx + 1 < ord.length ? ord[idx + 1] : null;
+
+    document.getElementById('crumb').innerHTML =
+      '<a href="#home" id="crumbHome">Roadmap</a> / Phase ' + meta.phase.num + ' (' + escH(meta.phase.short) + ') / <b>' + escH(id) + '</b>';
+    document.getElementById('crumbHome').onclick = (e) => { e.preventDefault(); goHome(); };
+
+    document.getElementById('prevBtn').disabled = !prevId;
+    document.getElementById('nextBtn').disabled = !nextId;
+
+    const readBtn = document.getElementById('readBtn');
+    const isRead = readSet.has(id);
+    readBtn.style.display = 'inline-flex';
+    readBtn.textContent = isRead ? '✓ Read' : 'Mark read';
+    readBtn.className = 'icon-btn' + (isRead ? ' done-btn' : '');
+
+    const pdfBtn = document.getElementById('pdfBtn');
+    pdfBtn.style.display = 'inline-flex';
+    const pdfBase = location.hostname.endsWith('github.io') ? 'https://ariabc.130.210.76.248.sslip.io/' : './';
+    pdfBtn.href = pdfBase + p.pdf.replace(/^\.\//, '');
+
+    const lg = [['', 'existed'], ['+', 'new'], ['~', 'changed'], ['-', 'removed / error'], ['@', 'stored data']]
+      .map(([k, t]) => '<span style="background:' + C_MAP[k][0] + ';border-color:' + C_MAP[k][1] + '">' + t + '</span>').join('');
+
+    let html = '<article class="doc-card">' +
+      '<div class="doc-head">' +
+      '<div class="doc-title-row"><h1>' + escH(p.title) + '</h1>' +
+      '<span class="badge ' + p.badgeKind + '">' + p.badge + '</span>' +
+      (meta.star ? '<span class="star-pill">★ Fast-Track Core</span>' : '') +
+      '</div>' +
+      '<div class="one">' + p.oneHtml + '</div>' +
+      '<div class="meta">' + p.metaHtml + '<span class="lg">Colours: ' + lg + '</span></div>' +
+      '</div>' +
+      p.html +
+      '</article>';
+
+    html += '<div class="doc-nav">' +
+      '<div class="doc-nav-side">' +
+      (prevId ? '<button class="icon-btn" type="button" id="botPrev">&larr; ' + escH(shortLabel(prevId)) + '</button>' : '<button class="icon-btn" type="button" id="botHome">&larr; Roadmap Home</button>') +
+      '</div><div class="doc-nav-side">' +
+      (nextId
+        ? '<button class="icon-btn primary" type="button" id="botNextDone">' + (isRead ? 'Next: ' : 'Mark Read &amp; Next: ') + escH(shortLabel(nextId)) + ' &rarr;</button>'
+        : '<button class="icon-btn primary" type="button" id="botFinish">Mark Read &amp; Back to Home ✓</button>') +
+      '</div></div>';
+
+    const view = document.getElementById('view');
+    view.innerHTML = html;
+    document.getElementById('content').scrollTop = 0;
+
+    enhancePageInteractivity(view);
+
+    const bp = document.getElementById('botPrev');
+    if (bp) bp.onclick = () => navigateTo(prevId);
+    const bh = document.getElementById('botHome');
+    if (bh) bh.onclick = () => goHome();
+    const bn = document.getElementById('botNextDone');
+    if (bn) bn.onclick = () => { readSet.add(id); saveRead(); updateProgress(); navigateTo(nextId); };
+    const bf = document.getElementById('botFinish');
+    if (bf) bf.onclick = () => { readSet.add(id); saveRead(); updateProgress(); goHome(); };
+
+    renderSidebar();
+    const activeEl = document.querySelector('.nav-item.active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  const C_MAP = { '+': ['#e3f5e6', '#2e7d32'], '~': ['#fff3d6', '#b26a00'], '-': ['#fde8e8', '#c62828'], '@': ['#e6effb', '#3b6ea8'], '': ['#f3f4f6', '#6b7280'] };
+
+  function isMobile() { return window.innerWidth <= 860; }
+  function closeMobileDrawer() {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('sbBackdrop').classList.remove('show');
+  }
+  function openMobileDrawer() {
+    document.getElementById('sidebar').classList.add('mobile-open');
+    document.getElementById('sbBackdrop').classList.add('show');
+  }
+
+  function navigateTo(id, pushHash = true) {
+    if (!PAGES[id]) return goHome(pushHash);
+    if (isMobile()) closeMobileDrawer();
+    if (pushHash) location.hash = '#' + encodeURIComponent(id);
+    renderPage(id);
+  }
+  function goHome(pushHash = true) {
+    if (isMobile()) closeMobileDrawer();
+    if (pushHash) location.hash = '#home';
+    renderHome();
+  }
+
+  function toggleRead(id) {
+    if (readSet.has(id)) readSet.delete(id); else readSet.add(id);
+    saveRead();
+    updateProgress();
+    if (currentId === id) renderPage(id);
+    else { renderSidebar(); if (!currentId) renderHome(); }
+  }
+
+  // Zoom modal
+  let zoomScale = 1;
+  const modal = document.getElementById('zoomModal');
+  const stage = document.getElementById('modalStage');
+  function applyZoom() {
+    stage.style.transform = 'scale(' + zoomScale + ')';
+    document.getElementById('zVal').textContent = Math.round(zoomScale * 100) + '%';
+  }
+  function openZoomModal(title, svg) {
+    document.getElementById('modalTitle').textContent = title;
+    stage.innerHTML = '';
+    const clone = svg.cloneNode(true);
+    const vb = clone.getAttribute('viewBox');
+    if (vb) {
+      const parts = vb.split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && parts[2] > 0) {
+        clone.setAttribute('width', Math.max(parts[2] * 1.15, 680));
+      }
+    }
+    stage.appendChild(clone);
+    zoomScale = 1;
+    applyZoom();
+    modal.classList.add('open');
+  }
+  function closeZoomModal() { modal.classList.remove('open'); }
+  document.getElementById('zIn').onclick = () => { zoomScale = Math.min(3, +(zoomScale + 0.2).toFixed(2)); applyZoom(); };
+  document.getElementById('zOut').onclick = () => { zoomScale = Math.max(0.4, +(zoomScale - 0.2).toFixed(2)); applyZoom(); };
+  document.getElementById('zReset').onclick = () => { zoomScale = 1; applyZoom(); };
+  document.getElementById('zClose').onclick = closeZoomModal;
+  modal.onclick = (e) => { if (e.target === modal) closeZoomModal(); };
+
+  // Events
+  document.getElementById('homeBtn').onclick = () => goHome();
+  document.getElementById('sbBackdrop').onclick = closeMobileDrawer;
+  document.getElementById('toggleSb').onclick = () => {
+    if (isMobile()) {
+      if (document.getElementById('sidebar').classList.contains('mobile-open')) closeMobileDrawer();
+      else openMobileDrawer();
+    } else {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    }
+  };
+  document.getElementById('readBtn').onclick = () => { if (currentId) toggleRead(currentId); };
+  document.getElementById('prevBtn').onclick = () => {
+    const ord = activeOrder(), i = ord.indexOf(currentId);
+    if (i > 0) navigateTo(ord[i - 1]);
+  };
+  document.getElementById('nextBtn').onclick = () => {
+    const ord = activeOrder();
+    if (!currentId) return navigateTo(ord[0]);
+    const i = ord.indexOf(currentId);
+    if (i >= 0 && i + 1 < ord.length) navigateTo(ord[i + 1]);
+  };
+
+  document.getElementById('sbList').onclick = (e) => {
+    const chk = e.target.closest('input[data-chk]');
+    if (chk) { e.stopPropagation(); toggleRead(chk.dataset.chk); return; }
+    const phBtn = e.target.closest('button[data-toggle-phase]');
+    if (phBtn) {
+      const pid = phBtn.dataset.togglePhase;
+      if (openPhases.has(pid)) openPhases.delete(pid); else openPhases.add(pid);
+      renderSidebar(); return;
+    }
+    const item = e.target.closest('.nav-item[data-id]');
+    if (item) navigateTo(item.dataset.id);
+  };
+
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  searchInput.oninput = () => {
+    query = searchInput.value;
+    searchClear.classList.toggle('show', !!query);
+    renderSidebar();
+  };
+  searchClear.onclick = () => { query = ''; searchInput.value = ''; searchClear.classList.remove('show'); renderSidebar(); };
+
+  function syncFilterBtns() {
+    document.querySelectorAll('.fbtn').forEach(b => b.classList.toggle('active', b.dataset.filter === filterMode));
+  }
+  document.querySelectorAll('.fbtn').forEach(btn => {
+    btn.onclick = () => { filterMode = btn.dataset.filter; syncFilterBtns(); renderSidebar(); if (currentId) renderPage(currentId); };
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) { closeZoomModal(); return; }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      if (e.key === 'Escape') { e.target.blur(); }
+      return;
+    }
+    if (e.key === '/') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
+    else if (e.key === '[') document.getElementById('prevBtn').click();
+    else if (e.key === ']') document.getElementById('nextBtn').click();
+    else if (e.key === 'm' && currentId) toggleRead(currentId);
+  });
+
+  function handleHash() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if (!h || h === 'home') renderHome();
+    else if (PAGES[h]) renderPage(h);
+    else renderHome();
+  }
+  window.addEventListener('hashchange', handleHash);
+
+  updateProgress();
+  handleHash();
+})();
+</script>
+</body>
+</html>
